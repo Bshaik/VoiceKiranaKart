@@ -25,6 +25,7 @@ class Settings:
     gmail_user: str
     gmail_app_password: str
     gmail_from_name: str
+    gmail_webhook_url: str
     port: int
     frontend_origin: str
 
@@ -36,7 +37,9 @@ class Settings:
 
     @property
     def has_live_gmail(self) -> bool:
-        return bool(self.gmail_user.strip()) and bool(self.gmail_app_password.strip())
+        return bool(self.gmail_webhook_url.strip()) or (
+            bool(self.gmail_user.strip()) and bool(self.gmail_app_password.strip())
+        )
 
 
 def get_settings() -> Settings:
@@ -67,6 +70,7 @@ def get_settings() -> Settings:
         gmail_user=os.getenv("GMAIL_USER", "").strip().strip("\"'"),
         gmail_app_password=os.getenv("GMAIL_APP_PASSWORD", "").strip().strip("\"'").replace(" ", ""),
         gmail_from_name=os.getenv("GMAIL_FROM_NAME", "KiranaKart Wholesale Desk").strip(),
+        gmail_webhook_url=os.getenv("GMAIL_WEBHOOK_URL", "").strip().strip("\"'"),
         port=int(os.getenv("PORT", "8000")),
         frontend_origin=os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").strip(),
     )

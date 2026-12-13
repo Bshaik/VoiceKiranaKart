@@ -1,8 +1,12 @@
 from __future__ import annotations
 
 import html
+import json
 import logging
 import smtplib
+import socket
+import ssl
+import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
@@ -10,6 +14,40 @@ from typing import Any
 from backend.config import RECEIPT_PREVIEW_DIR, get_settings
 
 logger = logging.getLogger("kiranakart.mailer")
+
+_SMTP_EHLO_HOSTNAME = "kiranakart-voice.run.app"
+
+
+def _connect_ipv4_socket(host: str, port: int, timeout: float | None) -> socket.socket:
+    """Connect strictly over IPv4 (AF_INET) to avoid Cloud Run container IPv6 EOF drops."""
+    infos = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_STREAM)
+    if not infos:
+        raise OSError(f"No IPv4 address resolved for {host}:{port}")
+    last_err: OSError | None = None
+    for family, socktype, proto, _, sockaddr in infos:
+        sock: socket.socket | None = None
+        try:
+            sock = socket.socket(family, socktype, proto)
+            if timeout is not None:
+                sock.settimeout(timeout)
+            sock.connect(sockaddr)
+            return sock
+        except OSError as exc:
+            last_err = exc
+            if sock is not None:
+                sock.close()
+    raise last_err or OSError(f"IPv4 connect failed for {host}:{port}")
+
+
+class _IPv4SMTP(smtplib.SMTP):
+    def _get_socket(self, host: str, port: int, timeout: float) -> socket.socket:
+        return _connect_ipv4_socket(host, port, timeout)
+
+
+class _IPv4SMTP_SSL(smtplib.SMTP_SSL):
+    def _get_socket(self, host: str, port: int, timeout: float) -> socket.socket:
+        raw_sock = _connect_ipv4_socket(host, port, timeout)
+        return self.context.wrap_socket(raw_sock, server_hostname=host)
 
 
 def render_receipt_html(
@@ -100,33 +138,86 @@ def dispatch_order_email(
             "note": "Set GMAIL_USER and GMAIL_APP_PASSWORD in .env to send live Gmail SMTP emails.",
         }
 
+    if settings.gmail_webhook_url:
+        try:
+            payload = json.dumps(
+                {
+                    "to": to_email,
+                    "subject": subject,
+                    "html_body": html_body,
+                    "from_name": settings.gmail_from_name,
+                    "order_id": order_id,
+                }
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                settings.gmail_webhook_url,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                resp.read()
+            logger.info("Sent HTTPS webhook receipt for %s to %s", order_id, to_email)
+            return {
+                "sent": True,
+                "delivery_mode": "https_webhook",
+                "recipient": to_email,
+                "preview_path": str(preview_file),
+            }
+        except Exception as exc:
+            logger.warning("HTTPS webhook email failed, falling back to SMTP: %s", exc)
+            if not (settings.gmail_user and settings.gmail_app_password):
+                return {
+                    "sent": False,
+                    "delivery_mode": "webhook_error",
+                    "recipient": to_email,
+                    "preview_path": str(preview_file),
+                    "error": str(exc),
+                }
+
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
     msg["From"] = f"{settings.gmail_from_name} <{settings.gmail_user}>"
     msg["To"] = to_email
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
+    tls_ctx = ssl.create_default_context()
+    err_587: Exception | None = None
     try:
+        with _IPv4SMTP(
+            "smtp.gmail.com",
+            587,
+            local_hostname=_SMTP_EHLO_HOSTNAME,
+            timeout=15,
+        ) as server:
+            server.ehlo(_SMTP_EHLO_HOSTNAME)
+            server.starttls(context=tls_ctx)
+            server.ehlo(_SMTP_EHLO_HOSTNAME)
+            server.login(settings.gmail_user, settings.gmail_app_password)
+            server.sendmail(settings.gmail_user, [to_email], msg.as_string())
+    except Exception as exc_587:
+        err_587 = exc_587
         try:
-            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+            with _IPv4SMTP_SSL(
+                "smtp.gmail.com",
+                465,
+                local_hostname=_SMTP_EHLO_HOSTNAME,
+                timeout=15,
+                context=tls_ctx,
+            ) as server:
+                server.ehlo(_SMTP_EHLO_HOSTNAME)
                 server.login(settings.gmail_user, settings.gmail_app_password)
                 server.sendmail(settings.gmail_user, [to_email], msg.as_string())
-        except (OSError, smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected):
-            with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(settings.gmail_user, settings.gmail_app_password)
-                server.sendmail(settings.gmail_user, [to_email], msg.as_string())
-    except Exception as exc:
-        logger.warning("Gmail SMTP dispatch failed for %s -> %s: %s", order_id, to_email, exc)
-        return {
-            "sent": False,
-            "delivery_mode": "smtp_error",
-            "recipient": to_email,
-            "preview_path": str(preview_file),
-            "error": str(exc),
-        }
+        except Exception as exc_465:
+            detail = f"587: {err_587} | 465: {exc_465}"
+            logger.warning("Gmail SMTP dispatch failed for %s -> %s: %s", order_id, to_email, detail)
+            return {
+                "sent": False,
+                "delivery_mode": "smtp_error",
+                "recipient": to_email,
+                "preview_path": str(preview_file),
+                "error": detail,
+            }
 
     logger.info("Sent Gmail receipt for %s to %s", order_id, to_email)
     return {
