@@ -170,9 +170,15 @@ def _language_lock_for_profile(pref_lang: str) -> str:
         )
     if allows_en and allows_te and not allows_hi:
         examples.append(
+            "User switches back to English ('Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed. Thank you!'"
+        )
+        examples.append(
             "User speaks banned Hindi ('Bhaiya do crate doodh bhejo') → Hindi is BANNED for this store! Reply in Telugu or English ONLY: '2 crates toned milk added, total ₹1280. Anything else?'"
         )
     if allows_en and allows_hi and not allows_te:
+        examples.append(
+            "User switches back to English ('Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed. Thank you!'"
+        )
         examples.append(
             "User speaks banned Telugu ('Anna rendu crate paalu') → Telugu is BANNED for this store! Reply in Hindi or English ONLY: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'"
         )

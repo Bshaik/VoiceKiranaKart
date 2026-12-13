@@ -27,44 +27,69 @@ interface FeedEntry {
 
 const DEMO_UTTERANCES = [
   {
-    label: "Telugu start",
+    label: "Telugu Order",
     lang: "Te",
     text: "Anna, rendu crate toned paalu pampinchu",
   },
   {
-    label: "Switch to Hindi",
+    label: "Hindi Order",
+    lang: "Hi",
+    text: "Bhaiya, do crate toned doodh bhejo",
+  },
+  {
+    label: "English Order",
+    lang: "En",
+    text: "Please send two crates of toned milk",
+  },
+  {
+    label: "OOS Sugar (Te)",
+    lang: "Te",
+    text: "Anna, oka pack 5 kilo chakkera pampinchu",
+  },
+  {
+    label: "OOS Sugar (Hi)",
     lang: "Hi",
     text: "Ab paanch kilo cheeni bhi add karo bhaiya",
   },
   {
-    label: "Switch to English",
+    label: "OOS Sugar (En)",
     lang: "En",
-    text: "Please confirm the order now",
+    text: "Also add one pack of 5 kg sugar",
   },
   {
-    label: "Smart Reorder",
-    lang: "Hi",
-    text: "Anna, pichle hafte wala order repeat karo",
+    label: "Barge-in 3 Crates (Te)",
+    lang: "Te",
+    text: "Kaadu kaadu, rendu kaadu moodu crate toned paalu cheyandi, 5 packet 1 kilo chakkera okay",
   },
   {
-    label: "Hinglish + OOS Sugar",
-    lang: "Hi",
-    text: "Bhaiya, do crate toned milk aur ek pack 5 kilo sugar bhejo",
-  },
-  {
-    label: "Barge-in Correction (3 Crates)",
+    label: "Barge-in 3 Crates (Hi)",
     lang: "Hi",
     text: "Nahi nahi ruko, do nahi teen crate toned milk karo, aur haan 5 packet 1 kilo cheeni chalega",
   },
   {
-    label: "Confirm Order (Hi)",
+    label: "Smart Reorder (Te)",
+    lang: "Te",
+    text: "Anna, mundu order laga repeat cheyandi",
+  },
+  {
+    label: "Smart Reorder (Hi)",
+    lang: "Hi",
+    text: "Bhaiya, pichle hafte wala order repeat karo",
+  },
+  {
+    label: "Confirm (Te)",
+    lang: "Te",
+    text: "Avunu, order confirm cheyandi",
+  },
+  {
+    label: "Confirm (Hi)",
     lang: "Hi",
     text: "Haan theek hai, order confirm karke bhej do",
   },
   {
-    label: "Confirm Order (Te)",
-    lang: "Te",
-    text: "Avunu, order confirm cheyandi",
+    label: "Confirm (En)",
+    lang: "En",
+    text: "Yes, please confirm the order",
   },
 ];
 
