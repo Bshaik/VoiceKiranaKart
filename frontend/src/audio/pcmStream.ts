@@ -5,12 +5,16 @@ class Pcm16CaptureProcessor extends AudioWorkletProcessor {
     this._buffer = new Int16Array(1600); // 100ms at 16kHz
     this._offset = 0;
     this._idleGateThreshold = 0.008;     // Suppresses room/shop hum while listening
-    this._playbackGateThreshold = 0.035; // Higher gate while agent speaks to block speaker echo
+    this._playbackGateThreshold = 0.055; // Higher gate while agent speaks (+ cooldown) to block speaker echo
     this._agentSpeaking = false;
+    this._cooldownChunks = 0;
     this._hangoverChunks = 0;
     this._bargeInStreak = 0;
     this.port.onmessage = (ev) => {
       if (ev.data && typeof ev.data.agentSpeaking === "boolean") {
+        if (this._agentSpeaking && !ev.data.agentSpeaking) {
+          this._cooldownChunks = 3; // 300ms post-playback room-echo cooldown
+        }
         this._agentSpeaking = ev.data.agentSpeaking;
         if (!this._agentSpeaking) {
           this._bargeInStreak = 0;
@@ -32,9 +36,14 @@ class Pcm16CaptureProcessor extends AudioWorkletProcessor {
 
       if (this._offset >= this._buffer.length) {
         const rms = Math.sqrt(sumSq / this._buffer.length);
+        const echoGuardActive = this._agentSpeaking || this._cooldownChunks > 0;
+        if (!this._agentSpeaking && this._cooldownChunks > 0) {
+          this._cooldownChunks--;
+        }
+
         let speechActive = true;
-        if (this._agentSpeaking) {
-          // Require 2 consecutive loud chunks (~200ms) during playback so echo spikes don't false-barge-in
+        if (echoGuardActive) {
+          // Require 2 consecutive loud chunks (~200ms) during playback/tail so echo spikes don't false-barge-in
           if (rms >= this._playbackGateThreshold) {
             this._bargeInStreak++;
           } else {
@@ -103,7 +112,7 @@ export class MicPcmStreamer {
         channelCount: 1,
         echoCancellation: true,
         noiseSuppression: true,
-        autoGainControl: true,
+        autoGainControl: false,
       },
     });
 
@@ -205,9 +214,13 @@ export class PcmAudioPlayer {
     this.nextStartTime += audioBuffer.duration;
   }
 
-  /** Instant flush when retailer barges in mid-sentence ('nahi nahi, teen crate'). Returns true if audio was playing. */
-  flush(): boolean {
+  /** Instant flush when retailer barges in mid-sentence. Returns remaining queued audio in ms. */
+  flush(): number {
     const hadActive = this.activeSources.size > 0;
+    const remainingMs =
+      hadActive && this.audioCtx
+        ? Math.max(0, Math.round((this.nextStartTime - this.audioCtx.currentTime) * 1000))
+        : 0;
     for (const src of this.activeSources) {
       try {
         src.stop();
@@ -221,7 +234,7 @@ export class PcmAudioPlayer {
       this.nextStartTime = this.audioCtx.currentTime;
     }
     this.onSpeakingChange?.(false);
-    return hadActive;
+    return remainingMs;
   }
 
   async close(): Promise<void> {

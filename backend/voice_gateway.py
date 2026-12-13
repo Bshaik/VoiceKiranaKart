@@ -71,6 +71,13 @@ def _detect_turn_language(user_text: str, pref_lang: str) -> str:
         "pichle", "hafte", "wala",
     }
     tokens = set(re.findall(r"[a-z]+", lower))
+    if "telugu" in tokens and "Te" in tags:
+        return "Telugu"
+    if "hindi" in tokens and "Hi" in tags:
+        return "Hindi"
+    if "english" in tokens and "En" in tags:
+        return "English"
+
     te_hits = len(tokens & te_words)
     hi_hits = len(tokens & hi_words)
 
@@ -88,83 +95,105 @@ def _detect_turn_language(user_text: str, pref_lang: str) -> str:
 
 
 def _language_lock_for_profile(pref_lang: str) -> str:
-    """Per-store language lock: reply in ONE language matching the latest user turn."""
+    """Per-store language lock: strictly allow ONLY the store's configured languages."""
     tags = {p.strip() for p in pref_lang.replace(",", "+").split("+") if p.strip()}
     allows_hi = "Hi" in tags
     allows_te = "Te" in tags
     allows_en = "En" in tags
 
     allowed_names: list[str] = []
-    if allows_te:
-        allowed_names.append("Telugu")
-    if allows_hi:
-        allowed_names.append("Hindi")
-    if allows_en:
-        allowed_names.append("English")
+    banned_names: list[str] = []
+    (allowed_names if allows_te else banned_names).append("Telugu")
+    (allowed_names if allows_hi else banned_names).append("Hindi")
+    (allowed_names if allows_en else banned_names).append("English")
+
     allowed_label = ", ".join(allowed_names) if allowed_names else "the shopkeeper's spoken language"
+    banned_label = ", ".join(banned_names) if banned_names else "None"
 
     rules: list[str] = []
     if allows_te:
         rules.append(
-            "- Latest user turn is Telugu/Teluglish (e.g. namaskaram, anna, rendu, moodu, paalu, chakkera, pampinchu, kavali, avunu, kaadu) → reply ONLY in Telugu/Teluglish."
+            "- User speaks Telugu/Teluglish (e.g. namaskaram, anna, rendu, moodu, paalu, chakkera, pampinchu, kavali, avunu, kaadu) → reply ONLY in Telugu/Teluglish."
         )
     else:
-        rules.append("- NEVER speak Telugu, even if you understand Telugu words.")
+        rules.append(
+            "- TELUGU IS STRICTLY BANNED: NEVER speak a single word in Telugu. Even if the user speaks Telugu, reply ONLY in "
+            + " or ".join(allowed_names)
+            + "."
+        )
 
     if allows_hi:
         rules.append(
-            "- Latest user turn is Hindi/Hinglish (e.g. namaste, bhaiya, doodh, cheeni, bhejo, nahi, teen, haan, theek, kitna, chahiye, karo) → reply ONLY in Hindi/Hinglish."
+            "- User speaks Hindi/Hinglish (e.g. namaste, bhaiya, doodh, cheeni, bhejo, nahi, teen, haan, theek, kitna, chahiye, karo) → reply ONLY in Hindi/Hinglish."
         )
     else:
-        rules.append("- NEVER speak Hindi, even if you understand Hindi words.")
+        rules.append(
+            "- HINDI IS STRICTLY BANNED: NEVER speak a single word in Hindi. Even if the user speaks Hindi, reply ONLY in "
+            + " or ".join(allowed_names)
+            + "."
+        )
 
     if allows_en:
         rules.append(
-            "- Latest user turn is English (e.g. 'hello', 'hi', 'send 2 crates of milk', 'please confirm') → reply ONLY in English."
+            "- User speaks English (e.g. 'hello', 'hi', 'send 2 crates of milk', 'please confirm') → reply ONLY in English."
         )
     else:
         rules.append(
-            "- NEVER speak English. If the shopkeeper speaks English, reply in ONE allowed language for this store."
+            "- ENGLISH IS STRICTLY BANNED: NEVER speak English under ANY circumstance — NOT even 'Hello', 'Hi', 'How can I help?', 'I'm sorry', or 'Thank you'. "
+            "If the user says 'Hello' or speaks English, understand them and reply ONLY in "
+            + " or ".join(allowed_names)
+            + "!"
         )
 
     examples: list[str] = []
     if allows_en:
         examples.append(
-            "Turn 1 (User says 'Hello'): → You reply ONLY in English: 'Hello! What would you like to order today?' (Do NOT repeat in Hindi or Telugu!)"
+            "User says 'Hello' → Reply ONLY in English: 'Hello! What would you like to order today?'"
+        )
+    else:
+        # Te+Hi store: show explicit non-English handling for 'Hello' and English input
+        fallback_greet = "Namaskaram! Meeku emi kavali?" if allows_te else "Namaste bhaiya! Kya bhejna hai?"
+        examples.append(
+            f"User says 'Hello' or 'in English' → English is BANNED! Reply ONLY in {allowed_names[0]}: '{fallback_greet}' (NEVER apologize or greet in English!)"
         )
     if allows_te:
         examples.append(
-            "Turn 2 (User switches to Telugu: 'Anna rendu crate paalu pampinchu'): → You switch IMMEDIATELY and reply ONLY in Telugu: 'Toned milk stock lo undi. Inka emaina kavala?'"
+            "User switches to Telugu ('Anna rendu crate paalu pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Rendu crate toned milk add chesanu, total ₹1280. Inka emaina kavala?'"
         )
     if allows_hi:
         examples.append(
-            "Turn 3 (User switches to Hindi: 'Ab paanch kilo cheeni bhi add karo'): → You switch IMMEDIATELY and reply ONLY in Hindi: '5 kilo cheeni stock mein nahi hai, 5 packet 1 kilo cheeni bhej doon?'"
+            "User switches to Hindi ('Ab paanch kilo cheeni bhi add karo') → Switch IMMEDIATELY and reply ONLY in Hindi: '5 kilo cheeni stock mein nahi hai, 5 packet 1 kilo cheeni bhej doon?'"
         )
-    if allows_te and allows_hi:
+    if allows_te and allows_hi and not allows_en:
         examples.append(
-            "Turn 4 (User switches back to Telugu: 'Avunu, 5 packet pampinchu'): → You switch IMMEDIATELY and reply ONLY in Telugu: 'Sare, 5 packet chakkera add chesanu. Confirm cheyamantara?'"
+            "User switches back to Telugu ('Avunu, 5 packet pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Sare, 5 packet chakkera add chesanu. Confirm cheyamantara?'"
         )
-    if allows_en:
+    if allows_en and allows_te and not allows_hi:
         examples.append(
-            "Turn 5 (User switches to English: 'Yes, please confirm the order'): → You switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed. Thank you!'"
+            "User speaks banned Hindi ('Bhaiya do crate doodh bhejo') → Hindi is BANNED for this store! Reply in Telugu or English ONLY: '2 crates toned milk added, total ₹1280. Anything else?'"
         )
+    if allows_en and allows_hi and not allows_te:
+        examples.append(
+            "User speaks banned Telugu ('Anna rendu crate paalu') → Telugu is BANNED for this store! Reply in Hindi or English ONLY: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'"
+        )
+
     example_block = "\n".join(f"{i}. {ex}" for i, ex in enumerate(examples, start=1))
     rule_block = "\n".join(rules)
 
     return f"""
 PER-TURN SINGLE-LANGUAGE LOCK (HIGHEST PRIORITY — OVERRIDE EVERYTHING ELSE):
-This store allows: {allowed_label} (profile={pref_lang}).
-CRITICAL RULES:
-1. ONE LANGUAGE PER TURN: Speak in ONLY ONE language in each reply. NEVER repeat, translate, or say your greeting/message in two or three languages at once.
-2. MATCH ONLY THE LATEST TURN: Detect the language of ONLY the user's most recent utterance (ignore what language was used in previous turns) and reply IMMEDIATELY in that single language.
-3. GREETINGS: If the user simply says 'Hello' or 'Hi' and English is allowed, greet them back in 1 short sentence in English ONLY. Do NOT recite greetings in Hindi and Telugu too.
+ALLOWED LANGUAGES FOR THIS STORE ({pref_lang}): {allowed_label}.
+BANNED LANGUAGES FOR THIS STORE: {banned_label}.
+
+ABSOLUTE RULES:
+1. NEVER SPEAK A BANNED LANGUAGE ({banned_label}) — NOT even to say "Hello", "I'm sorry, I can only speak...", or "Thank you". If the user speaks a banned language, stay strictly inside {allowed_label}.
+2. ONE LANGUAGE PER TURN: Speak in ONLY ONE allowed language per reply. Never repeat or translate the same sentence across multiple languages.
+3. IMMEDIATE SWITCHING: Switch immediately to match the language of the user's LATEST utterance (if it is in {allowed_label}). Never stick to an earlier turn's language once the user switches.
 
 Language routing rules:
 {rule_block}
-- If one utterance mixes two allowed languages, pick the ONE dominant language of that utterance (ignoring common product nouns like 'milk', 'sugar', 'crate', 'packet').
-- If the user switches Telugu -> Hindi -> English -> Telugu across turns, you MUST mirror every single switch on the very next reply.
 
-Worked multi-turn switching example inside ONE call:
+Worked examples for THIS store ({pref_lang}):
 {example_block}
 """
 

@@ -28,31 +28,43 @@ interface FeedEntry {
 const DEMO_UTTERANCES = [
   {
     label: "Telugu start",
+    lang: "Te",
     text: "Anna, rendu crate toned paalu pampinchu",
   },
   {
     label: "Switch to Hindi",
+    lang: "Hi",
     text: "Ab paanch kilo cheeni bhi add karo bhaiya",
   },
   {
     label: "Switch to English",
+    lang: "En",
     text: "Please confirm the order now",
   },
   {
     label: "Smart Reorder",
+    lang: "Hi",
     text: "Anna, pichle hafte wala order repeat karo",
   },
   {
     label: "Hinglish + OOS Sugar",
+    lang: "Hi",
     text: "Bhaiya, do crate toned milk aur ek pack 5 kilo sugar bhejo",
   },
   {
     label: "Barge-in Correction (3 Crates)",
+    lang: "Hi",
     text: "Nahi nahi ruko, do nahi teen crate toned milk karo, aur haan 5 packet 1 kilo cheeni chalega",
   },
   {
-    label: "Confirm Order",
+    label: "Confirm Order (Hi)",
+    lang: "Hi",
     text: "Haan theek hai, order confirm karke bhej do",
+  },
+  {
+    label: "Confirm Order (Te)",
+    lang: "Te",
+    text: "Avunu, order confirm cheyandi",
   },
 ];
 
@@ -226,7 +238,8 @@ export default function OrderPage() {
         const rate = rateMatch ? Number(rateMatch[1]) : 24000;
         player.enqueuePcmBase64(msg.pcm_b64, rate);
       } else if (msg.type === "interrupted") {
-        if (player.flush()) {
+        const flushedMs = player.flush();
+        if (flushedMs >= 250) {
           addSystemOrToolEvent(
             "system",
             "Mid-sentence barge-in detected — audio playback flushed immediately.",
@@ -322,6 +335,14 @@ export default function OrderPage() {
 
   const activeRetailer = retailers.find((r) => r.retailer_id === selectedRetailerId);
   const activeLangLabel = formatAllowedLanguages(activeRetailer?.preferred_lang);
+  const allowedTags = new Set(
+    (activeRetailer?.preferred_lang || "Hi+Te+En")
+      .replace(/,/g, "+")
+      .split("+")
+      .map((t) => t.trim())
+      .filter(Boolean)
+  );
+  const visibleUtterances = DEMO_UTTERANCES.filter((u) => allowedTags.has(u.lang));
 
   return (
     <div style={{ maxWidth: 1120, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(340px, 420px) 1fr", gap: 20 }}>
@@ -642,7 +663,7 @@ export default function OrderPage() {
         {/* Quick Demo Chips + Hybrid Voice/Text Bar */}
         <div style={{ padding: "12px 16px", borderTop: "1px solid #e2e8f0", background: "#f8fafc", borderRadius: "0 0 14px 14px" }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
-            {DEMO_UTTERANCES.map((u) => (
+            {visibleUtterances.map((u) => (
               <button
                 key={u.label}
                 disabled={callState !== "live"}
