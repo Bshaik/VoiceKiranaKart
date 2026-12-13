@@ -30,7 +30,9 @@ class Settings:
 
     @property
     def has_live_sheets(self) -> bool:
-        return bool(self.sheet_id.strip()) and self.credentials_path.exists()
+        return bool(self.sheet_id.strip()) and (
+            self.credentials_path.exists() or bool(os.getenv("K_SERVICE"))
+        )
 
     @property
     def has_live_gmail(self) -> bool:
@@ -42,6 +44,15 @@ def get_settings() -> Settings:
     creds_path = Path(raw_creds)
     if not creds_path.is_absolute():
         creds_path = (ROOT_DIR / creds_path).resolve()
+
+    creds_json = os.getenv("GOOGLE_APPLICATION_CREDENTIALS_JSON", "").strip()
+    if creds_json and not creds_path.exists():
+        tmp_creds = Path("/tmp/kiranakart-sa.json")
+        if not tmp_creds.exists():
+            tmp_creds.write_text(creds_json, encoding="utf-8")
+            tmp_creds.chmod(0o600)
+        creds_path = tmp_creds
+        os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = str(tmp_creds)
 
     return Settings(
         gcp_project_id=os.getenv("GCP_PROJECT_ID", "kiranakart-voice-proto").strip(),

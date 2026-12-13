@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 import backend.sheets_db as sdb
 from backend.sheets_db import LocalCSVStore
 from backend.tools import (
@@ -14,7 +16,9 @@ from backend.tools import (
 
 
 def run_verification() -> None:
-    # Always run automated assertions against isolated LocalCSVStore so live Google Sheet stays clean
+    # Always run automated assertions against isolated LocalCSVStore + local receipt preview
+    os.environ["GMAIL_USER"] = ""
+    os.environ["GMAIL_APP_PASSWORD"] = ""
     store = LocalCSVStore()
     store.reset_from_seed()
     sdb._STORE_SINGLETON = store

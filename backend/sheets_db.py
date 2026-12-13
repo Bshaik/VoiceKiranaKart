@@ -357,10 +357,20 @@ class GoogleSheetsStore:
     mode = "google_sheets"
 
     def __init__(self, sheet_id: str, credentials_path: Path) -> None:
+        import google.auth
         import gspread
 
         self.sheet_id = sheet_id
-        self.client = gspread.service_account(filename=str(credentials_path))
+        if credentials_path.exists():
+            self.client = gspread.service_account(filename=str(credentials_path))
+        else:
+            creds, _ = google.auth.default(
+                scopes=[
+                    "https://www.googleapis.com/auth/spreadsheets",
+                    "https://www.googleapis.com/auth/drive",
+                ]
+            )
+            self.client = gspread.authorize(creds)
         self.spreadsheet = self.client.open_by_key(sheet_id)
         self._lock = threading.Lock()
         self._tx_lock = threading.RLock()
