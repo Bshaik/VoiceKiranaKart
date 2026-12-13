@@ -43,7 +43,7 @@ flowchart LR
     PWA["Retailer Voice PWA (/order)<br/>16kHz PCM + Echo Gate"] <-->|WebSocket Audio & Cart Events| GW["FastAPI + ADK Gateway<br/>(Cloud Run · voice_gateway.py)"]
     GW <-->|Bidirectional Native Audio + Tools| GL["Vertex AI Gemini Live<br/>(gemini-live-2.5-flash-native-audio)"]
     GW -->|Atomic Locks & Check/Deduct| DB["Google Sheets DB (KiranaKart_Master_DB)<br/>or LocalCSVStore Fallback"]
-    GW -->|HTML Order Receipt| MAIL["Gmail SMTP (mailer.py)"]
+    GW -->|HTML Order Receipt| MAIL["Gmail HTTPS Relay / SMTP<br/>(mailer.py)"]
     GW -->|Token Cost & Duration| ECON["Unit Economics Telemetry<br/>(economics.py)"]
     DB --> DASH["Distributor Ops Dashboard (/dashboard)<br/>+ Gemini Enterprise Ops Agent"]
     ECON --> DASH
@@ -66,6 +66,8 @@ flowchart LR
    An audit of `create_order` exposed a TOCTOU race condition: `GoogleSheetsStore` cached `Catalogue_Stock` for 15s and `Orders` for 8s, while `deduct_stock` clamped negative values to `0` and generated `ORD-NNNN` from `len(existing_orders)`. We built `create_order_atomic()` and `create_handoff_atomic()` inside `sheets_db.py` to bypass TTL caches under lock, validate fresh stock, and compute monotonic `max + 1` IDs.
 5. **Adding Real-Time Unit Economics:**  
    To move beyond GMV vanity metrics, we added wholesale `cost_inr` per SKU (`Catalogue_Stock.csv` + category fallback in `economics.py`), captured `usage_metadata.total_token_count` and call duration in `voice_gateway.py`, and surfaced per-order AI cost vs. human telesales savings and OOS substitute revenue recovery on `/order` and `/dashboard`.
+6. **Reliable Receipt Delivery on Cloud Run (Server-Side Dispatch + HTTPS Relay):**  
+   Live Cloud Run testing uncovered two production hurdles: (a) in `AUDIO` modality, `gemini-live-2.5-flash-native-audio` frequently spoke the verbal order confirmation immediately after `create_order` without chaining a second tool call to `send_email_receipt`, and (b) while Gmail SMTP (`587`/`465`) worked locally, Cloud Run's serverless egress dropped raw outbound SMTP sockets (`Connection unexpectedly closed`). We moved receipt dispatch into a deterministic server-side hook on `create_order` (`voice_gateway.py` + in-memory `_RECENT_ORDERS` cache) and added an HTTPS (`port 443`) Google Apps Script relay (`GMAIL_WEBHOOK_URL` in `mailer.py`) with automatic SMTP fallback for local runs.
 
 ---
 
@@ -111,7 +113,7 @@ Model assumptions (`backend/economics.py`): `₹0.25 / 1K` blended Gemini Live t
 * Python 3.12 (`python3 -m venv .venv`) and Node.js 20+
 * Copy `.env.example` → `.env`:
   * Vertex AI (`GCP_PROJECT_ID`, `GCP_LOCATION`, `GOOGLE_GENAI_USE_VERTEXAI=TRUE`, `GOOGLE_APPLICATION_CREDENTIALS=./credentials.json`) or `GEMINI_API_KEY`
-  * Optional live storage/email: `SHEET_ID` (Google Sheets) and `GMAIL_USER` + `GMAIL_APP_PASSWORD` (Gmail SMTP). Leaving `SHEET_ID` blank runs in instant `LocalCSVStore` mode.
+  * Optional live storage/email: `SHEET_ID` (Google Sheets) and `GMAIL_USER` + `GMAIL_APP_PASSWORD` (local Gmail SMTP) or `GMAIL_WEBHOOK_URL` (HTTPS `443` Google Apps Script relay on Cloud Run where outbound SMTP sockets are restricted). Leaving `SHEET_ID` blank runs in instant `LocalCSVStore` mode.
 
 ### Install & Build
 ```bash
