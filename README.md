@@ -9,6 +9,11 @@
 * **Live Health Endpoint:** [https://kiranakart-voice-194384294408.us-central1.run.app/api/health](https://kiranakart-voice-194384294408.us-central1.run.app/api/health)
 * **Public GitHub Repository:** [https://github.com/Bshaik/VoiceKiranaKart](https://github.com/Bshaik/VoiceKiranaKart)
 
+#### Automated Gmail Receipt Proof (`gmail_smtp`)
+Real HTML confirmation email dispatched from `KiranaKart Wholesale Desk` via `send_email_receipt('ORD-1001')`:
+
+![Automated Gmail Order Confirmation Receipt for ORD-1001](docs/proof/gmail_receipt_ord1001.png)
+
 ---
 
 ## 1. Prototype Brief
