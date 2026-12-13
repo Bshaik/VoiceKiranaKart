@@ -136,8 +136,10 @@ export default function OrderPage() {
     gross_margin_inr?: number;
     ai_cost_inr?: number;
     status: string;
+    receiptSent?: boolean;
     receiptMode?: string;
     recipient?: string;
+    receiptError?: string;
   } | null>(null);
   const [textDraft, setTextDraft] = useState("");
 
@@ -298,8 +300,10 @@ export default function OrderPage() {
           prev
             ? {
                 ...prev,
+                receiptSent: Boolean(msg.receipt?.sent),
                 receiptMode: msg.receipt?.delivery_mode,
                 recipient: msg.receipt?.recipient,
+                receiptError: msg.receipt?.error,
               }
             : prev
         );
@@ -578,10 +582,16 @@ export default function OrderPage() {
               </div>
               <div style={{ marginTop: 4 }}>
                 Total ₹{confirmedOrder.total_inr.toLocaleString("en-IN")} logged to database.
-                {confirmedOrder.receiptMode && (
+                {confirmedOrder.receiptSent && confirmedOrder.receiptMode && (
                   <span>
                     {" "}
                     · Receipt sent ({confirmedOrder.receiptMode} → {confirmedOrder.recipient})
+                  </span>
+                )}
+                {confirmedOrder.receiptSent === false && confirmedOrder.receiptError && (
+                  <span style={{ color: "#b91c1c" }}>
+                    {" "}
+                    · Receipt error: {confirmedOrder.receiptError}
                   </span>
                 )}
               </div>

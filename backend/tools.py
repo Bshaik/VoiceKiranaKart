@@ -9,8 +9,9 @@ from backend.config import get_settings
 from backend.mailer import dispatch_order_email, render_receipt_html
 from backend.sheets_db import get_store, now_ist_iso
 
-# Cache structured line items for recently created orders so HTML email receipts show full rows
+# Cache structured line items and full order metadata for recently created orders
 _RECENT_ORDER_LINES: dict[str, list[dict[str, Any]]] = {}
+_RECENT_ORDERS: dict[str, dict[str, Any]] = {}
 
 _STOPWORDS = {
     "bhejo",
@@ -553,7 +554,9 @@ def create_order(
         transcript=transcript,
     )
     if result.get("created") and result.get("order_id"):
-        _RECENT_ORDER_LINES[str(result["order_id"])] = list(result.get("line_items", []))
+        oid_key = str(result["order_id"]).strip().upper()
+        _RECENT_ORDER_LINES[oid_key] = list(result.get("line_items", []))
+        _RECENT_ORDERS[oid_key] = dict(result)
     return result
 
 
@@ -569,11 +572,12 @@ def send_email_receipt(order_id: str, retailer_email: str = "") -> dict[str, Any
     """
     store = get_store()
     oid = order_id.strip().upper()
-    orders = [o for o in store.get_orders() if str(o.get("order_id", "")).strip().upper() == oid]
-    if not orders:
-        return {"sent": False, "error": f"Order '{oid}' not found."}
-
-    order = orders[-1]
+    order = _RECENT_ORDERS.get(oid)
+    if order is None:
+        orders = [o for o in store.get_orders() if str(o.get("order_id", "")).strip().upper() == oid]
+        if not orders:
+            return {"sent": False, "error": f"Order '{oid}' not found."}
+        order = orders[-1]
     rid = str(order.get("retailer_id", "")).strip().upper()
     retailers = {
         str(r.get("retailer_id", "")).strip().upper(): r for r in store.get_retailers()

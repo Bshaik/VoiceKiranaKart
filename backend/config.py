@@ -64,8 +64,8 @@ def get_settings() -> Settings:
             "GEMINI_LIVE_MODEL", "gemini-live-2.5-flash-native-audio"
         ).strip(),
         sheet_id=os.getenv("SHEET_ID", "").strip(),
-        gmail_user=os.getenv("GMAIL_USER", "").strip(),
-        gmail_app_password=os.getenv("GMAIL_APP_PASSWORD", "").strip().replace(" ", ""),
+        gmail_user=os.getenv("GMAIL_USER", "").strip().strip("\"'"),
+        gmail_app_password=os.getenv("GMAIL_APP_PASSWORD", "").strip().strip("\"'").replace(" ", ""),
         gmail_from_name=os.getenv("GMAIL_FROM_NAME", "KiranaKart Wholesale Desk").strip(),
         port=int(os.getenv("PORT", "8000")),
         frontend_origin=os.getenv("FRONTEND_ORIGIN", "http://localhost:5173").strip(),

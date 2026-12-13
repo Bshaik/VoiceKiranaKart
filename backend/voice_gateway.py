@@ -420,6 +420,7 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
     draft_cart_qty: dict[str, int] = {}
     used_sub_flag = False
     created_order_cache: dict[str, Any] | None = None
+    sent_receipt_cache: dict[str, Any] | None = None
     current_turn_user_text = ""
     current_turn_is_text = False
 
@@ -498,7 +499,7 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                         await send_ui({"type": "pong"})
 
             async def gemini_to_browser() -> None:
-                nonlocal first_audio_logged, first_audio_latency_ms, latest_total_tokens, used_sub_flag, created_order_cache, current_turn_user_text, current_turn_is_text
+                nonlocal first_audio_logged, first_audio_latency_ms, latest_total_tokens, used_sub_flag, created_order_cache, sent_receipt_cache, current_turn_user_text, current_turn_is_text
                 user_buf = ""
                 agent_buf = ""
 
@@ -594,6 +595,11 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                         fn_args["language_tag"] = retailer.get("preferred_lang", "Hi+En")
                                     if not fn_args.get("retailer_id"):
                                         fn_args["retailer_id"] = retailer.get("retailer_id", "RET-001")
+                                elif fn_name == "send_email_receipt":
+                                    if not str(fn_args.get("order_id", "")).strip() and created_order_cache:
+                                        fn_args["order_id"] = str(created_order_cache["order_id"])
+                                    if not str(fn_args.get("retailer_email", "")).strip():
+                                        fn_args["retailer_email"] = retailer.get("email", "")
 
                                 await send_ui(
                                     {
@@ -603,9 +609,11 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                     }
                                 )
 
-                                # Prevent duplicate order creation in the same call session
+                                # Prevent duplicate order creation or duplicate email dispatch in the same session
                                 if fn_name == "create_order" and created_order_cache is not None:
                                     result: dict[str, Any] = created_order_cache
+                                elif fn_name == "send_email_receipt" and sent_receipt_cache is not None:
+                                    result = sent_receipt_cache
                                 else:
                                     fn = TOOL_REGISTRY.get(fn_name)
                                     if fn is None:
@@ -685,7 +693,48 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                             "order": result,
                                         }
                                     )
-                                elif fn_name == "send_email_receipt" and result.get("sent"):
+                                    # Deterministically dispatch the email receipt on the server immediately
+                                    # so live audio sessions never depend on Gemini chaining a second tool call.
+                                    if sent_receipt_cache is None:
+                                        receipt_args = {
+                                            "order_id": str(result["order_id"]),
+                                            "retailer_email": retailer.get("email", ""),
+                                        }
+                                        await send_ui(
+                                            {
+                                                "type": "tool_start",
+                                                "name": "send_email_receipt",
+                                                "args": receipt_args,
+                                            }
+                                        )
+                                        try:
+                                            receipt_res = await asyncio.to_thread(
+                                                TOOL_REGISTRY["send_email_receipt"], **receipt_args
+                                            )
+                                        except Exception as exc:
+                                            logger.exception("Auto send_email_receipt failed")
+                                            receipt_res = {
+                                                "sent": False,
+                                                "delivery_mode": "smtp_error",
+                                                "recipient": retailer.get("email", ""),
+                                                "error": str(exc),
+                                            }
+                                        if receipt_res.get("sent"):
+                                            sent_receipt_cache = receipt_res
+                                        await send_ui(
+                                            {
+                                                "type": "tool_result",
+                                                "name": "send_email_receipt",
+                                                "args": receipt_args,
+                                                "result": receipt_res,
+                                            }
+                                        )
+                                        await send_ui({"type": "receipt_sent", "receipt": receipt_res})
+                                        result = {**result, "receipt": receipt_res}
+                                        created_order_cache = result
+                                elif fn_name == "send_email_receipt":
+                                    if result.get("sent"):
+                                        sent_receipt_cache = result
                                     await send_ui(
                                         {
                                             "type": "receipt_sent",

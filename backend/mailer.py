@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import html
+import logging
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import Any
 
 from backend.config import RECEIPT_PREVIEW_DIR, get_settings
+
+logger = logging.getLogger("kiranakart.mailer")
 
 
 def render_receipt_html(
@@ -103,10 +106,29 @@ def dispatch_order_email(
     msg["To"] = to_email
     msg.attach(MIMEText(html_body, "html", "utf-8"))
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-        server.login(settings.gmail_user, settings.gmail_app_password)
-        server.sendmail(settings.gmail_user, [to_email], msg.as_string())
+    try:
+        try:
+            with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+                server.login(settings.gmail_user, settings.gmail_app_password)
+                server.sendmail(settings.gmail_user, [to_email], msg.as_string())
+        except (OSError, smtplib.SMTPConnectError, smtplib.SMTPServerDisconnected):
+            with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+                server.ehlo()
+                server.starttls()
+                server.ehlo()
+                server.login(settings.gmail_user, settings.gmail_app_password)
+                server.sendmail(settings.gmail_user, [to_email], msg.as_string())
+    except Exception as exc:
+        logger.warning("Gmail SMTP dispatch failed for %s -> %s: %s", order_id, to_email, exc)
+        return {
+            "sent": False,
+            "delivery_mode": "smtp_error",
+            "recipient": to_email,
+            "preview_path": str(preview_file),
+            "error": str(exc),
+        }
 
+    logger.info("Sent Gmail receipt for %s to %s", order_id, to_email)
     return {
         "sent": True,
         "delivery_mode": "gmail_smtp",
