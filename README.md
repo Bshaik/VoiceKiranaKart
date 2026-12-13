@@ -3,6 +3,12 @@
 **Phone-style, real-time multilingual voice ordering agent for neighborhood kirana stores and FMCG distributors.**  
 *Built for Build with Google Gemini (`Customer & Frontline Voice Agents`) — Team KiranaKart (Shaik Babu)*
 
+### Live Prototype & Links
+* **Working Prototype (Retailer Voice PWA):** [https://kiranakart-voice-194384294408.us-central1.run.app/order](https://kiranakart-voice-194384294408.us-central1.run.app/order)
+* **Distributor Ops Dashboard:** [https://kiranakart-voice-194384294408.us-central1.run.app/dashboard](https://kiranakart-voice-194384294408.us-central1.run.app/dashboard)
+* **Live Health Endpoint:** [https://kiranakart-voice-194384294408.us-central1.run.app/api/health](https://kiranakart-voice-194384294408.us-central1.run.app/api/health)
+* **Public GitHub Repository:** [https://github.com/Bshaik/VoiceKiranaKart](https://github.com/Bshaik/VoiceKiranaKart)
+
 ---
 
 ## 1. Prototype Brief
