@@ -43,34 +43,98 @@ def _pcm16_rms_norm(pcm_bytes: bytes) -> float:
     return math.sqrt(mean_sq) / 32768.0
 
 
-def _detect_turn_language(user_text: str, pref_lang: str) -> str:
-    """Detect the dominant allowed language of the latest user utterance."""
+_TE_ROMAN_WORDS = {
+    "anna", "rendu", "moodu", "mudu", "naalugu", "nalugu", "aidhu", "aidu",
+    "oka", "okati", "paalu", "palu", "chakkera", "panchadaara", "panchadara",
+    "biyyam", "kandipappu", "pappu", "noone", "nune", "uppu", "pasupu",
+    "kaaram", "karam", "perugu", "bellam", "pampinchu", "pampinchandi",
+    "pampandi", "kavali", "kaavali", "avunu", "kaadu", "kadu", "undi",
+    "cheyandi", "cheyamantara", "chesanu", "inka", "mariyu", "namaskaram",
+    "ledu", "mundu", "sare", "naaku", "naku", "meeku", "entha", "motham",
+    "ivvandi", "pettandi",
+}
+
+_HI_ROMAN_WORDS = {
+    "bhaiya", "bhai", "ek", "teen", "chaar", "char", "paanch", "panch",
+    "doodh", "dudh", "cheeni", "chini", "chawal", "atta", "aata", "dal",
+    "daal", "tel", "namak", "haldi", "dahi", "gud", "bhejo", "bhejna",
+    "bhej", "chahiye", "haan", "han", "nahi", "naa", "theek", "thik",
+    "kitna", "karo", "kardo", "karke", "aur", "ab", "bhi", "ruko",
+    "namaste", "chalega", "pichle", "hafte", "wala", "mera", "dedo",
+    "dijiye", "sahi", "bas", "kya",
+}
+
+_EN_ROMAN_WORDS = {
+    "please", "send", "also", "add", "yes", "confirm", "two", "three",
+    "four", "five", "one", "want", "need", "have", "you", "can", "what",
+    "how", "much", "repeat", "last", "week", "same", "make", "wait",
+    "instead", "hello", "hi", "thank", "thanks", "the", "of", "and",
+    "for", "with", "my",
+}
+
+_TE_NATIVE_GENUINE = (
+    "అన్న", "అన్నా", "రెండు", "మూడు", "నాలుగు", "ఐదు", "ఒక", "ఒకటి",
+    "పాలు", "చక్కెర", "పంచదార", "నూనె", "బియ్యం", "పప్పు", "కందిపప్పు",
+    "ఉప్పు", "పసుపు", "కారం", "పెరుగు", "బెల్లం", "పంపించు", "పంపించండి",
+    "పంపండి", "కావాలి", "అవును", "కాదు", "చేయండి", "ఇంకా", "మరియు",
+    "నమస్కారం", "లేదు", "ముందు", "సరే", "మొత్తం", "ఎంత", "ఇవ్వండి", "పెట్టండి",
+)
+_TE_PHONETIC_EN = (
+    "ప్లీజ్", "సెండ్", "యెస్", "యాడ్", "ఆల్సో", "ఆఫ్", "వాంట్", "నీడ్", "క్యాన్", "హలో",
+)
+
+_HI_NATIVE_GENUINE = (
+    "भाई", "भैया", "दो", "तीन", "चार", "पांच", "पाँच", "एक", "भेजो",
+    "भेजना", "चाहिए", "करो", "करदो", "दीजिए", "देना", "है", "हैं", "का",
+    "की", "के", "में", "और", "भी", "अब", "नहीं", "हाँ", "हां", "ठीक",
+    "कितना", "पिछले", "हफ्ते", "वाला", "नमस्ते", "दूध", "चीनी", "तेल",
+    "आटा", "दाल", "नमक", "चावल", "हल्दी", "दही", "गुड़", "अरे", "रुको",
+    "चलेगा", "बताओ", "क्या", "सही", "बस",
+)
+_HI_PHONETIC_EN = (
+    "प्लीज", "सेंड", "यस", "येस", "ऐड", "एड", "आल्सो", "ऑफ", "वांट",
+    "नीड", "कैन", "यू", "मेक", "थैंक", "हलो", "हेलो",
+)
+
+
+def _allowed_language_names(pref_lang: str) -> list[str]:
+    tags = {p.strip() for p in pref_lang.replace(",", "+").split("+") if p.strip()}
+    names: list[str] = []
+    if "Te" in tags:
+        names.append("Telugu")
+    if "Hi" in tags:
+        names.append("Hindi")
+    if "En" in tags:
+        names.append("English")
+    return names
+
+
+def _detect_turn_language_confident(user_text: str, pref_lang: str) -> str | None:
+    """Confidently detect the allowed language of user_text, or return None if empty/ambiguous."""
     tags = {p.strip() for p in pref_lang.replace(",", "+").split("+") if p.strip()}
     txt = user_text.strip()
+    if not txt:
+        return None
     lower = txt.lower()
 
     if re.search(r"[\u0C00-\u0C7F]", txt):
+        has_te_genuine = any(w in txt for w in _TE_NATIVE_GENUINE)
+        has_te_phonetic_en = any(w in txt for w in _TE_PHONETIC_EN)
+        if has_te_phonetic_en and not has_te_genuine and "En" in tags:
+            return "English"
         if "Te" in tags:
             return "Telugu"
+
     if re.search(r"[\u0900-\u097F]", txt):
+        has_hi_genuine = any(w in txt for w in _HI_NATIVE_GENUINE)
+        has_hi_phonetic_en = any(w in txt for w in _HI_PHONETIC_EN)
+        if has_hi_phonetic_en and not has_hi_genuine and "En" in tags:
+            return "English"
         if "Hi" in tags:
             return "Hindi"
 
-    te_words = {
-        "anna", "rendu", "moodu", "naalugu", "aidhu", "aidu", "oka", "okati",
-        "paalu", "chakkera", "panchadaara", "biyyam", "kandipappu", "pappu",
-        "noone", "uppu", "pasupu", "kaaram", "perugu", "bellam", "pampinchu",
-        "pampinchandi", "kavali", "avunu", "kaadu", "undi", "cheyandi", "cheyamantara",
-        "inka", "mariyu", "namaskaram", "ledu", "mundu",
-    }
-    hi_words = {
-        "bhaiya", "ek", "do", "teen", "chaar", "paanch", "panch", "doodh",
-        "cheeni", "chawal", "atta", "dal", "tel", "namak", "haldi", "dahi",
-        "gud", "bhejo", "bhejna", "chahiye", "haan", "nahi", "theek", "kitna",
-        "karo", "kardo", "aur", "ab", "bhi", "ruko", "namaste", "chalega",
-        "pichle", "hafte", "wala",
-    }
-    tokens = set(re.findall(r"[a-z]+", lower))
+    tokens_list = re.findall(r"[a-z]+", lower)
+    tokens = set(tokens_list)
     if "telugu" in tokens and "Te" in tags:
         return "Telugu"
     if "hindi" in tokens and "Hi" in tags:
@@ -78,16 +142,36 @@ def _detect_turn_language(user_text: str, pref_lang: str) -> str:
     if "english" in tokens and "En" in tags:
         return "English"
 
-    te_hits = len(tokens & te_words)
-    hi_hits = len(tokens & hi_words)
+    te_hits = len(tokens & _TE_ROMAN_WORDS)
+    hi_hits = len(tokens & _HI_ROMAN_WORDS)
+    # Disambiguate Hindi 'do' (2 / give) from English auxiliary 'do you / do not / do it / please do'
+    if "do" in tokens and not re.search(r"\b(?:do\s+(?:you|not|we|i|they|it)|please\s+do)\b", lower):
+        hi_hits += 1
+    en_hits = len(tokens & _EN_ROMAN_WORDS)
 
-    if te_hits > hi_hits and "Te" in tags:
+    if te_hits > hi_hits and te_hits > 0 and "Te" in tags:
         return "Telugu"
-    if hi_hits > te_hits and "Hi" in tags:
+    if hi_hits > te_hits and hi_hits > 0 and "Hi" in tags:
         return "Hindi"
-    if "En" in tags and te_hits == 0 and hi_hits == 0:
+    if te_hits == 0 and hi_hits == 0 and en_hits > 0 and "En" in tags:
         return "English"
 
+    # If spoken in a banned language, route cleanly to an allowed language
+    if (te_hits > 0 or hi_hits > 0 or en_hits > 0) and tags:
+        for fallback, label in (("Te", "Telugu"), ("Hi", "Hindi"), ("En", "English")):
+            if fallback in tags:
+                return label
+    return None
+
+
+def _detect_turn_language(user_text: str, pref_lang: str) -> str:
+    """Detect the dominant allowed language of a complete text utterance (with store fallback)."""
+    confident = _detect_turn_language_confident(user_text, pref_lang)
+    if confident is not None:
+        return confident
+    tags = {p.strip() for p in pref_lang.replace(",", "+").split("+") if p.strip()}
+    if "En" in tags:
+        return "English"
     for fallback, label in (("Te", "Telugu"), ("Hi", "Hindi"), ("En", "English")):
         if fallback in tags:
             return label
@@ -146,41 +230,45 @@ def _language_lock_for_profile(pref_lang: str) -> str:
         )
 
     examples: list[str] = []
-    if allows_en:
-        examples.append(
-            "User says 'Hello' → Reply ONLY in English: 'Hello! What would you like to order today?'"
+    if allows_te and allows_en and not allows_hi:
+        # RET-001: Te ↔ En
+        examples.extend(
+            [
+                "User speaks Telugu ('Anna rendu crate paalu pampinchu') → Reply ONLY in Telugu: 'Rendu crate toned milk add chesanu, total ₹1280. Inka emaina kavala?'",
+                "Mid-call user switches to English ('Also add 5 packets of 1 kg sugar' / 'Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Added 5 packets of 1 kg sugar. Would you like me to confirm the order?'",
+                "Mid-call user switches back to Telugu ('Avunu, order confirm cheyandi') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Order confirm chesanu! Dhanyavadalu.'",
+                "User speaks banned Hindi ('Bhaiya do crate doodh bhejo') → Hindi is BANNED for this store! Reply in Telugu or English ONLY: '2 crates toned milk added, total ₹1280. Anything else?'",
+            ]
+        )
+    elif allows_hi and allows_en and not allows_te:
+        # RET-002: Hi ↔ En
+        examples.extend(
+            [
+                "User speaks Hindi ('Bhaiya do crate doodh bhejo') → Reply ONLY in Hindi: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'",
+                "Mid-call user switches to English ('Also add 5 packets of 1 kg sugar' / 'Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Added 5 packets of 1 kg sugar. Would you like me to confirm the order?'",
+                "Mid-call user switches back to Hindi ('Haan theek hai, confirm kardo') → Switch IMMEDIATELY and reply ONLY in Hindi: 'Aapka order confirm ho gaya hai! Dhanyavaad.'",
+                "User speaks banned Telugu ('Anna rendu crate paalu') → Telugu is BANNED for this store! Reply in Hindi or English ONLY: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'",
+            ]
+        )
+    elif allows_te and allows_hi and not allows_en:
+        # RET-003: Te ↔ Hi
+        examples.extend(
+            [
+                "User speaks Hindi ('Bhaiya do crate doodh bhejo') → Reply ONLY in Hindi: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'",
+                "Mid-call user switches to Telugu ('Anna inka 5 packet 1 kilo chakkera pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Sare, 5 packet 1 kilo chakkera add chesanu. Confirm cheyamantara?'",
+                "Mid-call user switches back to Hindi ('Haan theek hai, confirm kardo') → Switch IMMEDIATELY and reply ONLY in Hindi: 'Aapka order confirm ho gaya hai! Dhanyavaad.'",
+                "User says 'Hello' or speaks banned English → English is BANNED! Reply ONLY in Telugu or Hindi: 'Namaskaram! Meeku emi kavali?' (NEVER apologize or greet in English!)",
+            ]
         )
     else:
-        # Te+Hi store: show explicit non-English handling for 'Hello' and English input
-        fallback_greet = "Namaskaram! Meeku emi kavali?" if allows_te else "Namaste bhaiya! Kya bhejna hai?"
-        examples.append(
-            f"User says 'Hello' or 'in English' → English is BANNED! Reply ONLY in {allowed_names[0]}: '{fallback_greet}' (NEVER apologize or greet in English!)"
-        )
-    if allows_te:
-        examples.append(
-            "User switches to Telugu ('Anna rendu crate paalu pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Rendu crate toned milk add chesanu, total ₹1280. Inka emaina kavala?'"
-        )
-    if allows_hi:
-        examples.append(
-            "User switches to Hindi ('Ab paanch kilo cheeni bhi add karo') → Switch IMMEDIATELY and reply ONLY in Hindi: '5 kilo cheeni stock mein nahi hai, 5 packet 1 kilo cheeni bhej doon?'"
-        )
-    if allows_te and allows_hi and not allows_en:
-        examples.append(
-            "User switches back to Telugu ('Avunu, 5 packet pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Sare, 5 packet chakkera add chesanu. Confirm cheyamantara?'"
-        )
-    if allows_en and allows_te and not allows_hi:
-        examples.append(
-            "User switches back to English ('Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed. Thank you!'"
-        )
-        examples.append(
-            "User speaks banned Hindi ('Bhaiya do crate doodh bhejo') → Hindi is BANNED for this store! Reply in Telugu or English ONLY: '2 crates toned milk added, total ₹1280. Anything else?'"
-        )
-    if allows_en and allows_hi and not allows_te:
-        examples.append(
-            "User switches back to English ('Yes, please confirm the order') → Switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed. Thank you!'"
-        )
-        examples.append(
-            "User speaks banned Telugu ('Anna rendu crate paalu') → Telugu is BANNED for this store! Reply in Hindi or English ONLY: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'"
+        # RET-004: Hi ↔ Te ↔ En
+        examples.extend(
+            [
+                "User speaks Hindi ('Bhaiya do crate doodh bhejo') → Reply ONLY in Hindi: 'Do crate toned milk add kar diya, total ₹1280. Aur kuch chahiye?'",
+                "Mid-call user switches to Telugu ('Anna inka 5 packet 1 kilo chakkera pampinchu') → Switch IMMEDIATELY and reply ONLY in Telugu: 'Sare, 5 packet 1 kilo chakkera add chesanu. Inka emaina kavala?'",
+                "Mid-call user switches to English ('Yes, please confirm the order' / 'Also add two packets of salt') → Switch IMMEDIATELY and reply ONLY in English: 'Your order is confirmed! Thank you.'",
+                "User says 'Hello' → Reply ONLY in English: 'Hello! What would you like to order today?'",
+            ]
         )
 
     example_block = "\n".join(f"{i}. {ex}" for i, ex in enumerate(examples, start=1))
@@ -332,7 +420,8 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
     draft_cart_qty: dict[str, int] = {}
     used_sub_flag = False
     created_order_cache: dict[str, Any] | None = None
-    last_user_utterance = ""
+    current_turn_user_text = ""
+    current_turn_is_text = False
 
     async def send_ui(payload: dict[str, Any]) -> None:
         try:
@@ -357,7 +446,7 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
             )
 
             async def browser_to_gemini() -> None:
-                nonlocal last_user_utterance
+                nonlocal current_turn_user_text, current_turn_is_text
                 hangover_chunks = 0
                 noise_gate_rms = 0.004
                 while True:
@@ -385,7 +474,8 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                     elif msg_type == "text_turn":
                         user_text = str(data.get("text", "")).strip()
                         if user_text:
-                            last_user_utterance = user_text
+                            current_turn_user_text = user_text
+                            current_turn_is_text = True
                             transcript_log.append(f"Retailer: {_mask_phone_numbers(user_text)}")
                             await send_ui(
                                 {
@@ -408,7 +498,7 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                         await send_ui({"type": "pong"})
 
             async def gemini_to_browser() -> None:
-                nonlocal first_audio_logged, first_audio_latency_ms, latest_total_tokens, used_sub_flag, created_order_cache, last_user_utterance
+                nonlocal first_audio_logged, first_audio_latency_ms, latest_total_tokens, used_sub_flag, created_order_cache, current_turn_user_text, current_turn_is_text
                 user_buf = ""
                 agent_buf = ""
 
@@ -421,9 +511,12 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                 await send_ui({"type": "interrupted"})
 
                             if sc.input_transcription and sc.input_transcription.text:
+                                if current_turn_is_text:
+                                    current_turn_is_text = False
+                                    user_buf = ""
                                 chunk_txt = sc.input_transcription.text
                                 user_buf += chunk_txt
-                                last_user_utterance = user_buf.strip()
+                                current_turn_user_text = user_buf.strip()
                                 await send_ui(
                                     {
                                         "type": "transcript",
@@ -479,6 +572,8 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                 if agent_buf.strip():
                                     transcript_log.append(f"Agent: {_mask_phone_numbers(agent_buf.strip())}")
                                     agent_buf = ""
+                                current_turn_user_text = ""
+                                current_turn_is_text = False
                                 await send_ui({"type": "turn_complete"})
 
                         if response.tool_call and response.tool_call.function_calls:
@@ -605,14 +700,27 @@ async def handle_order_voice_ws(websocket: WebSocket, retailer_id: str) -> None:
                                         }
                                     )
 
-                                target_lang = _detect_turn_language(
-                                    last_user_utterance or user_buf,
-                                    retailer.get("preferred_lang", "Hi+En"),
+                                pref = retailer.get("preferred_lang", "Hi+En")
+                                turn_txt = current_turn_user_text or user_buf
+                                detected_lang = (
+                                    _detect_turn_language(turn_txt, pref)
+                                    if current_turn_is_text
+                                    else _detect_turn_language_confident(turn_txt, pref)
                                 )
+                                if detected_lang is not None:
+                                    lang_directive = {"_reply_language_only": detected_lang}
+                                else:
+                                    allowed_lbl = " or ".join(_allowed_language_names(pref)) or pref
+                                    lang_directive = {
+                                        "_reply_language_rule": (
+                                            f"Reply ONLY in the SINGLE language ({allowed_lbl}) that the user "
+                                            f"JUST spoke in THIS latest audio turn; switch IMMEDIATELY if they changed languages."
+                                        )
+                                    }
                                 fn_payload = (
-                                    {**result, "_reply_language_only": target_lang}
+                                    {**result, **lang_directive}
                                     if isinstance(result, dict)
-                                    else {"result": result, "_reply_language_only": target_lang}
+                                    else {"result": result, **lang_directive}
                                 )
                                 fn_responses.append(
                                     types.FunctionResponse(
