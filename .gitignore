@@ -1,0 +1,33 @@
+# Secrets & Credentials (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+credentials.json
+*service-account*.json
+*-key.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+backend/local_runtime_db/
+backend/receipt_previews/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Generated Audio Fixtures
+tests/audio_fixtures/
+
+# OS / IDE
+.DS_Store
+*.log
+
+# Local personal resources
+myResources/

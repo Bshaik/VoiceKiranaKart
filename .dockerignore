@@ -1,0 +1,9 @@
+.venv
+frontend/node_modules
+frontend/dist
+backend/__pycache__
+backend/local_runtime_db
+backend/receipt_previews
+.git
+.env
+credentials.json

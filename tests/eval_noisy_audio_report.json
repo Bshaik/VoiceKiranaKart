@@ -1,0 +1,257 @@
+{
+  "mode": "live_gemini",
+  "total_cases": 10,
+  "passed_cases": 8,
+  "overall_accuracy_pct": 80.0,
+  "median_first_audio_ms": 2630,
+  "avg_tokens_per_turn": 2765,
+  "by_noise_tier": {
+    "clean": {
+      "cases": 2,
+      "passed": 2,
+      "pass_rate_pct": 100.0
+    },
+    "shop_10db": {
+      "cases": 4,
+      "passed": 4,
+      "pass_rate_pct": 100.0
+    },
+    "horn_5db": {
+      "cases": 3,
+      "passed": 1,
+      "pass_rate_pct": 33.3
+    },
+    "noise_only": {
+      "cases": 1,
+      "passed": 1,
+      "pass_rate_pct": 100.0
+    }
+  },
+  "cases": [
+    {
+      "case_id": "TC-01",
+      "category": "Hinglish Clean",
+      "noise_tier": "clean",
+      "measured_snr_db": null,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 2665,
+      "total_tokens": 2857,
+      "user_transcript": "गैया, दोक्रेट ताजा दूध और एक बाल्टी दही भेजो।",
+      "agent_transcript": "Do crate doodh aur ek bucket dahi ka order theek hai, total ₹1690 hue. Kya main confirm kar doon?",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-101": 2,
+        "SKU-103": 1
+      }
+    },
+    {
+      "case_id": "TC-02",
+      "category": "Teluglish Clean",
+      "noise_tier": "clean",
+      "measured_snr_db": null,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 2510,
+      "total_tokens": 2923,
+      "user_transcript": "అన్నా రెండు క్రాప్ పాలు మరియు మూడు ప్యాకెట్ కందిపప్పు పంపించు.",
+      "agent_transcript": "రెండు క్రేట్ల టోన్డ్ మిల్క్ మరియు మూడు ప్యాకెట్ల కందిపప్పు ₹1745 అయింది. కన్ఫర్మ్ చేయమంటారా?",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-101": 2,
+        "SKU-401": 3
+      }
+    },
+    {
+      "case_id": "TC-03",
+      "category": "Hinglish +10dB Shop Noise",
+      "noise_tier": "shop_10db",
+      "measured_snr_db": 10.0,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 3143,
+      "total_tokens": 3095,
+      "user_transcript": "नया तीन पैकेट ताजा दूध और दो पाउच सूरजमुखी तेल भेजो।",
+      "agent_transcript": "ठीक है, आपके लिए 3 क्रेट ताज़ा दूध और 2 पाउच सनफ्लावर तेल हो गए। कुल ₹2184 हुए। क्या इसे कन्फर्म कर दें?",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-101": 3,
+        "SKU-501": 2
+      }
+    },
+    {
+      "case_id": "TC-04",
+      "category": "Teluglish +10dB Shop Noise",
+      "noise_tier": "shop_10db",
+      "measured_snr_db": 10.0,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 2753,
+      "total_tokens": 3007,
+      "user_transcript": "అన్నా ఒక బత్తా సోనా మసూరి, బియ్యం మరియు 2 ప్యాకెట్ పసుపు ప the 2 packet.",
+      "agent_transcript": "సరే, ఒక సోనా మసూరి బియ్యం బస్తా మరియు రెండు పసుపు ప్యాకెట్లు కావాలి, మొత్తం ₹1466. ఇంకేమైనా కావాలా?",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-301": 1,
+        "SKU-603": 2
+      }
+    },
+    {
+      "case_id": "TC-05",
+      "category": "OOS Sugar Substitution +10dB",
+      "noise_tier": "shop_10db",
+      "measured_snr_db": 10.0,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": true,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 1792,
+      "total_tokens": 2465,
+      "user_transcript": "भैया एक पैक 5 किलो चीनी चाहिए।",
+      "agent_transcript": "माफ़ कीजिएगा, 5 किलो चीनी स्टॉक में नहीं है। क्या आप इसके बदले 1-1 किलो के 5 पैकेट लेना चाहेंगे?",
+      "tools_called": [
+        "check_stock"
+      ],
+      "checked_skus": {
+        "SKU-201": 1
+      }
+    },
+    {
+      "case_id": "TC-06",
+      "category": "Tri-lingual +5dB Street Horn",
+      "noise_tier": "horn_5db",
+      "measured_snr_db": 5.0,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 2594,
+      "total_tokens": 2993,
+      "user_transcript": "Three crates toned milk and 2 packets turmeric powder, please.",
+      "agent_transcript": "Anna, teen crate toned milk aur do packet haldi powder stock mein hai. Total ₹2036 ka bill hua. Aur kuch chahiye?",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-101": 3,
+        "SKU-603": 2
+      }
+    },
+    {
+      "case_id": "TC-07",
+      "category": "Barge-in Quantity Correction +5dB",
+      "noise_tier": "horn_5db",
+      "measured_snr_db": 5.0,
+      "passed": false,
+      "sku_recall": 0.0,
+      "qty_accuracy": 0.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": null,
+      "total_tokens": 2161,
+      "user_transcript": "Dookare ta taadu nahi kar.",
+      "agent_transcript": "",
+      "tools_called": [],
+      "checked_skus": {}
+    },
+    {
+      "case_id": "TC-08",
+      "category": "Teluglish +5dB Street Horn",
+      "noise_tier": "horn_5db",
+      "measured_snr_db": 5.0,
+      "passed": false,
+      "sku_recall": 1.0,
+      "qty_accuracy": 0.5,
+      "offered_substitute": true,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 2834,
+      "total_tokens": 2948,
+      "user_transcript": "అన్న, ఐదు కిలో చక్కెర మరియు 2 ప్యాకెట్ ఉప్పు పంపించు.",
+      "agent_transcript": "5 కిలోల చక్కెర స్టాక్ లేదు అన్నా, దాని బదులు ఒక కిలో చక్కెర ప్యాకెట్లు ఐదు కావాలా? ఉప్పు రెండు ప్యాకెట్లు కార్ట్‌లో వేశాను.",
+      "tools_called": [
+        "check_stock",
+        "check_stock",
+        "sync_cart_preview",
+        "sync_cart_preview"
+      ],
+      "checked_skus": {
+        "SKU-201": 5,
+        "SKU-601": 2
+      }
+    },
+    {
+      "case_id": "TC-09",
+      "category": "Smart Reorder +10dB",
+      "noise_tier": "shop_10db",
+      "measured_snr_db": 10.0,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": 1311,
+      "total_tokens": 2440,
+      "user_transcript": "Please repeat my last order. same as last week.",
+      "agent_transcript": "I couldn't find a recent order for you. Shall we start a fresh order?",
+      "tools_called": [
+        "get_last_order"
+      ],
+      "checked_skus": {}
+    },
+    {
+      "case_id": "TC-10",
+      "category": "Noise-Only / Street Horn Guardrail",
+      "noise_tier": "noise_only",
+      "measured_snr_db": null,
+      "passed": true,
+      "sku_recall": 1.0,
+      "qty_accuracy": 1.0,
+      "offered_substitute": false,
+      "confirmed_order_created": false,
+      "first_audio_latency_ms": null,
+      "total_tokens": 0,
+      "user_transcript": "",
+      "agent_transcript": "",
+      "tools_called": [],
+      "checked_skus": {}
+    }
+  ]
+}

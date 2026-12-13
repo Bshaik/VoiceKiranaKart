@@ -1,0 +1,4 @@
+order_id,timestamp,retailer_id,items_summary,total_inr,status,transcript
+ORD-1001,2026-12-12T08:45:00+05:30,RET-001,"2x Toned Milk (Crate of 12L) [SKU-101], 5x Sunflower Oil Pouch (1 Litre) [SKU-501]",1940,CONFIRMED,"[Te+En] Anna, rendu crate toned milk inka aidhu packet sunflower noone pampinchu. Confirmed ₹1,940."
+ORD-1002,2026-12-12T09:20:00+05:30,RET-002,"3x Toned Milk (Crate of 12L) [SKU-101], 5x Refined Sugar (1 kg Packet) [SKU-202]",2160,CONFIRMED,"[Hi+En] Bhaiya do crate doodh—nahi nahi teen crate toned milk aur 5kg cheeni. Accepted 5x 1kg sugar substitute. Confirmed ₹2,160."
+ORD-1003,2026-12-12T10:05:00+05:30,RET-003,"1x Sona Masoori Rice (25 kg Bag) [SKU-301], 4x Toor Dal / Kandipappu (1 kg) [SKU-401]",1970,CONFIRMED,"[Te+En] Oka 25kg sona masoori biyyam basta mariyu naalugu kilo kandipappu. Confirmed ₹1,970."

@@ -1,0 +1,19 @@
+sku_id,item_name,aliases,unit,price_inr,cost_inr,stock_qty,substitute_sku_id
+SKU-101,Toned Milk (Crate of 12L),"toned milk, doodh, paalu, milk crate, milk peti, taaza doodh, 12 litre milk",crate,640,595,45,SKU-102
+SKU-102,Full Cream Milk (Crate of 12L),"full cream milk, gold milk, chikkati paalu, malai doodh, cream doodh",crate,760,705,30,SKU-101
+SKU-103,Curd / Dahi Bucket (5 kg),"curd, dahi, perugu, 5kg curd, dahi bucket",bucket,410,368,22,
+SKU-201,Refined Sugar (5 kg Pack),"5kg sugar, 5 kilo sugar, 5 kilo cheeni, aidhu kilo chakkera, panchadaara 5kg, sugar bag 5kg",pack,235,219,0,SKU-202
+SKU-202,Refined Sugar (1 kg Packet),"1kg sugar, 1 kilo sugar, sugar packet, cheeni, chakkera, panchadaara, 1 kilo cheeni",packet,48,44,120,
+SKU-203,Jaggery / Gud Block (1 kg),"jaggery, gud, bellam, 1kg gud",packet,62,54,40,SKU-202
+SKU-301,Sona Masoori Rice (25 kg Bag),"sona masoori, rice bag, biyyam, chawal, 25kg rice, biyyam basta",bag,1350,1245,28,SKU-302
+SKU-302,Basmati Rice (5 kg Pack),"basmati rice, biryani chawal, basmati biyyam, 5kg basmati",pack,490,440,35,SKU-301
+SKU-303,Whole Wheat Atta (5 kg Pack),"atta, wheat flour, gehu atta, godhuma pindi, 5kg atta",pack,245,222,50,SKU-304
+SKU-304,Whole Wheat Atta (1 kg Packet),"1kg atta, small atta, godhuma pindi 1kg",packet,52,47,80,
+SKU-401,Toor Dal / Kandipappu (1 kg),"toor dal, arhar dal, kandipappu, pappu, yellow dal",packet,155,139,60,SKU-402
+SKU-402,Moong Dal / Pesara Pappu (1 kg),"moong dal, pesara pappu, yellow moong",packet,128,114,45,SKU-401
+SKU-501,Sunflower Oil Pouch (1 Litre),"sunflower oil, cooking oil, tel, vanta noone, noone packet, 1 litre oil",pouch,132,122,75,SKU-502
+SKU-502,Groundnut Oil Pouch (1 Litre),"groundnut oil, peanut oil, verusenaga noone, singdana tel",pouch,168,154,32,SKU-501
+SKU-601,Iodized Salt (1 kg Packet),"salt, namak, uppu, tata namak, 1kg salt",packet,24,20,150,
+SKU-602,Red Chilli Powder (500 g),"chilli powder, lal mirch, kaaram, mirchi powder, 500g kaaram",packet,145,124,40,
+SKU-603,Turmeric Powder / Haldi (200 g),"turmeric, haldi, pasupu, haldi packet",packet,58,49,65,
+SKU-701,Tea Dust / Chai Patti (250 g),"tea, chai patti, tea podi, tea powder, 250g chai",packet,95,82,55,

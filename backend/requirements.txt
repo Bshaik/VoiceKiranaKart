@@ -1,0 +1,10 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+websockets>=13.1
+python-socks[asyncio]>=2.5.3
+python-dotenv>=1.0.1
+pydantic>=2.9.0
+gspread>=6.1.4
+google-auth>=2.35.0
+google-genai>=1.2.0
+google-adk>=0.3.0
